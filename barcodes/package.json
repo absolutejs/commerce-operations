@@ -1,0 +1,48 @@
+{
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
+  },
+  "name": "@absolutejs/commerce-barcodes",
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Validate GTINs, parse GS1 scans and define label and printer contracts.",
+  "author": "Alex Kahn",
+  "license": "BUSL-1.1",
+  "homepage": "https://github.com/absolutejs/commerce-operations/tree/main/barcodes",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/absolutejs/commerce-operations.git",
+    "directory": "barcodes"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "bun test src",
+    "check:package": "bun run build && bun run test"
+  },
+  "absolutejs": {
+    "manifestContract": 2
+  }
+}

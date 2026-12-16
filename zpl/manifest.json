@@ -1,0 +1,47 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/commerce-barcode-adapter-zpl",
+    "category": "commerce",
+    "tagline": "Render shipping labels for Zebra printers using ZPL",
+    "description": "Render shipping labels for Zebra printers using ZPL.",
+    "docsUrl": "https://github.com/absolutejs/commerce-operations/tree/main/zpl"
+  },
+  "discovery": {
+    "intents": ["render shipping labels for Zebra printers using ZPL"],
+    "keywords": ["commerce", "barcode", "adapter", "zpl"]
+  },
+  "integration": {
+    "mode": "adapter"
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/commerce-barcodes",
+        "range": "^0.1.0"
+      }
+    ]
+  },
+  "implements": [
+    {
+      "title": "Render shipping labels for Zebra printers using ZPL",
+      "contract": "commerce/barcode-printer",
+      "factory": "createZplPrintAdapter",
+      "from": "@absolutejs/commerce-barcode-adapter-zpl",
+      "wiring": {
+        "code": "createZplPrintAdapter()",
+        "imports": [
+          {
+            "from": "@absolutejs/commerce-barcode-adapter-zpl",
+            "names": ["createZplPrintAdapter"]
+          }
+        ]
+      }
+    }
+  ]
+}

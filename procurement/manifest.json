@@ -1,0 +1,25 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/commerce-operations-procurement",
+    "category": "commerce",
+    "tagline": "Build cXML orders and X12 documents for procurement integrations",
+    "description": "Build cXML orders and X12 documents for procurement integrations.",
+    "docsUrl": "https://github.com/absolutejs/commerce-operations/tree/main/procurement"
+  },
+  "discovery": {
+    "intents": [
+      "build cXML orders and X12 documents for procurement integrations"
+    ],
+    "keywords": ["commerce", "operations", "procurement"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import buildCxmlOrderRequest from @absolutejs/commerce-operations-procurement in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": []
+}

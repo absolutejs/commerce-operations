@@ -1,0 +1,57 @@
+{
+  "dependencies": {
+    "bwip-js": "^4.11.2"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
+  },
+  "name": "@absolutejs/commerce-barcodes-bwip",
+  "peerDependencies": {
+    "@absolutejs/commerce-barcodes": "^0.1.0"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Render a barcode specification to SVG with bwip-js.",
+  "author": "Alex Kahn",
+  "license": "BUSL-1.1",
+  "homepage": "https://github.com/absolutejs/commerce-operations/tree/main/bwip",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/absolutejs/commerce-operations.git",
+    "directory": "bwip"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "bun test src",
+    "check:package": "bun run build && bun run test"
+  },
+  "devDependencies": {
+    "@absolutejs/commerce-barcodes": "workspace:*"
+  },
+  "absolutejs": {
+    "manifestContract": 2
+  }
+}

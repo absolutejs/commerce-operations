@@ -1,0 +1,51 @@
+{
+  "name": "@absolutejs/commerce-operations",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
+  ],
+  "description": "Connect supplier, accounting, delivery and notification services to commerce workflows.",
+  "author": "Alex Kahn",
+  "license": "BUSL-1.1",
+  "homepage": "https://github.com/absolutejs/commerce-operations/tree/main/operations",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/absolutejs/commerce-operations.git",
+    "directory": "operations"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "bun test src",
+    "check:package": "bun run build && bun run test"
+  },
+  "dependencies": {
+    "@absolutejs/commerce-barcodes": "workspace:^"
+  },
+  "absolutejs": {
+    "manifestContract": 2
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/commerce-barcode-adapter-browser",
+    "category": "commerce",
+    "tagline": "Render label sheets as printable HTML with SVG barcodes",
+    "description": "Render label sheets as printable HTML with SVG barcodes.",
+    "docsUrl": "https://github.com/absolutejs/commerce-operations/tree/main/browser"
+  },
+  "discovery": {
+    "intents": ["render label sheets as printable HTML with SVG barcodes"],
+    "keywords": ["commerce", "barcode", "adapter", "browser"]
+  },
+  "integration": {
+    "mode": "adapter"
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/commerce-barcodes",
+        "range": "^0.1.0"
+      },
+      {
+        "name": "@absolutejs/commerce-barcodes-bwip",
+        "range": "^0.1.0"
+      }
+    ]
+  },
+  "implements": [
+    {
+      "title": "Render label sheets as printable HTML with SVG barcodes",
+      "contract": "commerce/barcode-printer",
+      "factory": "createBrowserPrintAdapter",
+      "from": "@absolutejs/commerce-barcode-adapter-browser",
+      "wiring": {
+        "code": "createBrowserPrintAdapter()",
+        "imports": [
+          {
+            "from": "@absolutejs/commerce-barcode-adapter-browser",
+            "names": ["createBrowserPrintAdapter"]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/commerce-operations",
+    "category": "commerce",
+    "tagline": "Connect supplier, accounting, delivery and notification services to commerce workflows",
+    "description": "Connect supplier, accounting, delivery and notification services to commerce workflows.",
+    "docsUrl": "https://github.com/absolutejs/commerce-operations/tree/main/operations"
+  },
+  "discovery": {
+    "intents": [
+      "connect supplier, accounting, delivery and notification services to commerce workflows"
+    ],
+    "keywords": ["commerce", "operations"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import createHttpSupplierAdapter from @absolutejs/commerce-operations in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": []
+}

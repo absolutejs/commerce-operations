@@ -1,0 +1,37 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/commerce-barcodes",
+    "category": "commerce",
+    "tagline": "Validate GTINs, parse GS1 scans and define label and printer contracts",
+    "description": "Validate GTINs, parse GS1 scans and define label and printer contracts.",
+    "docsUrl": "https://github.com/absolutejs/commerce-operations/tree/main/barcodes"
+  },
+  "discovery": {
+    "intents": [
+      "validate GTINs, parse GS1 scans and define label and printer contracts"
+    ],
+    "keywords": ["commerce", "barcodes"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import validateGtin from @absolutejs/commerce-barcodes in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "slots": {
+    "printer": {
+      "contract": "commerce/barcode-printer",
+      "configPath": "printer",
+      "description": "A BarcodePrinterAdapter for rendering or delivering labels",
+      "known": [
+        "@absolutejs/commerce-barcode-adapter-browser",
+        "@absolutejs/commerce-barcode-adapter-zpl"
+      ],
+      "required": false
+    }
+  }
+}

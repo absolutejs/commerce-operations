@@ -1,0 +1,25 @@
+{
+  "name": "@absolutejs/commerce-operations-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "barcodes",
+    "operations",
+    "procurement",
+    "bwip",
+    "promostandards",
+    "browser",
+    "zpl"
+  ],
+  "scripts": {
+    "build": "bun run --cwd barcodes build && bun run --cwd operations build && bun run --cwd procurement build && bun run --cwd bwip build && bun run --cwd promostandards build && bun run --cwd browser build && bun run --cwd zpl build",
+    "test": "bun test",
+    "check:package": "bun run build && bun run test && bun scripts/check.mjs"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.2",
+    "typescript": "5.9.3",
+    "@absolutejs/manifest": "0.10.0",
+    "typebox": "1.4.8"
+  }
+}

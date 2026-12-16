@@ -1,0 +1,31 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/commerce-barcodes-bwip",
+    "category": "commerce",
+    "tagline": "Render a barcode specification to SVG with bwip-js",
+    "description": "Render a barcode specification to SVG with bwip-js.",
+    "docsUrl": "https://github.com/absolutejs/commerce-operations/tree/main/bwip"
+  },
+  "discovery": {
+    "intents": ["render a barcode specification to SVG with bwip-js"],
+    "keywords": ["commerce", "barcodes", "bwip"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import renderBarcodeSvg from @absolutejs/commerce-barcodes-bwip in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/commerce-barcodes",
+        "range": "^0.1.0"
+      }
+    ]
+  }
+}

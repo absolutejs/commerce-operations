@@ -1,0 +1,25 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/commerce-operations-promostandards",
+    "category": "commerce",
+    "tagline": "Read inventory, submit purchase orders and query media with PromoStandards",
+    "description": "Read inventory, submit purchase orders and query media with PromoStandards.",
+    "docsUrl": "https://github.com/absolutejs/commerce-operations/tree/main/promostandards"
+  },
+  "discovery": {
+    "intents": [
+      "read inventory, submit purchase orders and query media with PromoStandards"
+    ],
+    "keywords": ["commerce", "operations", "promostandards"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import createPromoStandardsAdapter from @absolutejs/commerce-operations-promostandards in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": []
+}
