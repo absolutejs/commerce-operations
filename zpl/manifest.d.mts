@@ -12,6 +12,7 @@ export declare const manifest: {
   implements: {
     title: string;
     contract: "commerce/barcode-printer";
+    settings: { type: "object"; properties: { dpi: { type: "number"; minimum: number; default: number; description: string } } };
     factory: string;
     from: string;
     wiring: { code: string; imports: { from: string; names: string[] }[] };

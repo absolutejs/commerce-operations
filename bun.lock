@@ -13,11 +13,11 @@
     },
     "barcodes": {
       "name": "@absolutejs/commerce-barcodes",
-      "version": "0.1.0",
+      "version": "0.1.1",
     },
     "browser": {
       "name": "@absolutejs/commerce-barcode-adapter-browser",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "devDependencies": {
         "@absolutejs/commerce-barcodes": "workspace:*",
         "@absolutejs/commerce-barcodes-bwip": "workspace:*",
@@ -60,7 +60,7 @@
     },
     "zpl": {
       "name": "@absolutejs/commerce-barcode-adapter-zpl",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "devDependencies": {
         "@absolutejs/commerce-barcodes": "workspace:*",
       },

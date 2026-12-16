@@ -37,3 +37,17 @@ console.log("Validated seven public entry points and discovery contracts");
 const { validateGtin } = await import("../barcodes/dist/index.js");
 const operations = await import("../operations/dist/index.js");
 assert.equal(operations.validateGtin, validateGtin);
+
+const printers = JSON.parse(readFileSync("barcodes/manifest.json", "utf8"));
+assert.equal(printers.slots.printer.configPath, "$self");
+for (const dir of ["browser", "zpl"]) {
+  const pkg = JSON.parse(readFileSync(dir + "/package.json", "utf8"));
+  const { manifest } = await import("../" + dir + "/manifest.mjs");
+  const [rule] = pkg.absolutejs.doctorWiring.self;
+  const [impl] = manifest.implements;
+  assert.equal(impl.factory, rule.name);
+  assert.equal(impl.contract, printers.slots.printer.contract);
+  assert(printers.slots.printer.known.includes(pkg.name));
+  assert.equal(impl.from, pkg.name);
+  assert.deepEqual(rule.optionalCallbacks, ["transport"]);
+}

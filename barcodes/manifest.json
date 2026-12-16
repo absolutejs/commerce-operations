@@ -11,7 +11,10 @@
     "intents": [
       "validate GTINs, parse GS1 scans and define label and printer contracts"
     ],
-    "keywords": ["commerce", "barcodes"]
+    "keywords": [
+      "commerce",
+      "barcodes"
+    ]
   },
   "integration": {
     "mode": "code-first",
@@ -25,8 +28,8 @@
   "slots": {
     "printer": {
       "contract": "commerce/barcode-printer",
-      "configPath": "printer",
-      "description": "A BarcodePrinterAdapter for rendering or delivering labels",
+      "configPath": "$self",
+      "description": "A standalone BarcodePrinterAdapter. PrintRequest.printer is a destination name.",
       "known": [
         "@absolutejs/commerce-barcode-adapter-browser",
         "@absolutejs/commerce-barcode-adapter-zpl"

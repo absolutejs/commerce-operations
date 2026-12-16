@@ -34,3 +34,11 @@ import { validateGtin } from '@absolutejs/commerce-barcodes';
 ```
 
 Licensed under BUSL-1.1. See [LICENSE](LICENSE).
+
+### Check printer setup
+
+Run `absolute doctor --commerce-barcodes` with Doctor 0.15 and the 0.1.1
+printer packages. The browser and ZPL adapters are standalone factories.
+The optional printer field on a print request names a destination.
+Without a transport, print returns accepted for manual handling. Doctor
+checks literal IDs, transport arguments and ZPL resolution offline.

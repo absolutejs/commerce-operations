@@ -8,8 +8,15 @@
     "docsUrl": "https://github.com/absolutejs/commerce-operations/tree/main/zpl"
   },
   "discovery": {
-    "intents": ["render shipping labels for Zebra printers using ZPL"],
-    "keywords": ["commerce", "barcode", "adapter", "zpl"]
+    "intents": [
+      "render shipping labels for Zebra printers using ZPL"
+    ],
+    "keywords": [
+      "commerce",
+      "barcode",
+      "adapter",
+      "zpl"
+    ]
   },
   "integration": {
     "mode": "adapter"
@@ -34,13 +41,26 @@
       "factory": "createZplPrintAdapter",
       "from": "@absolutejs/commerce-barcode-adapter-zpl",
       "wiring": {
-        "code": "createZplPrintAdapter()",
+        "code": "createZplPrintAdapter(${settings})",
         "imports": [
           {
             "from": "@absolutejs/commerce-barcode-adapter-zpl",
-            "names": ["createZplPrintAdapter"]
+            "names": [
+              "createZplPrintAdapter"
+            ]
           }
         ]
+      },
+      "settings": {
+        "type": "object",
+        "properties": {
+          "dpi": {
+            "type": "number",
+            "minimum": 1,
+            "default": 203,
+            "description": "Dots per inch of the destination printer."
+          }
+        }
       }
     }
   ]
