@@ -15,3 +15,11 @@ import { buildCxmlOrderRequest } from '@absolutejs/commerce-operations-procureme
 Supply credentials and trusted endpoints from server configuration. Use a test environment before sending live orders or messages.
 
 Licensed under BUSL-1.1. See [LICENSE](LICENSE).
+
+## Recover a receipt
+
+Version 0.2 requires HTTPS endpoints, a stable printable ASCII idempotency key (1 to 200 characters without spaces), a nonblank document and reference, and a response with an external ID and supported status. Redirects are disabled. Configure the partner to deduplicate the POST by the Idempotency-Key header. Preserve the exact original document, including the cXML timestamp.
+
+Configure a same-origin `statusUrl` only for a partner implementing this read contract. Call `adapter.inspect(originalDocument)` after a timeout. It sends a GET with the same idempotency header and no body. The partner must return `idempotencyKey`, `reference`, `kind`, `digest`, `externalId` and `status`. Compute the digest from the partner's retained document using `procurementDigest`. It is lowercase SHA-256 over UTF-8 JSON of the ordered array of kind, content type, reference, key and payload. Disable intermediary caching.
+
+Only a matched receipt with accepted status confirms acceptance. Persist that receipt under the original key. A pending, failed, unavailable, unsupported or conflicting result requires review and never triggers retransmission. Keep documents, receipts and credentials on the server.
