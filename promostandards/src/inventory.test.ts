@@ -169,3 +169,13 @@ test('a bad password throws instead of reporting an empty warehouse', async () =
 		globalThis.fetch = previousFetch;
 	}
 });
+
+test('reads the 2.0.0 PartInventory rows SanMar sends', () => {
+	const xml = `<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><ns2:GetInventoryLevelsResponse xmlns="http://www.promostandards.org/WSDL/Inventory/2.0.0/SharedObjects/" xmlns:ns2="http://www.promostandards.org/WSDL/Inventory/2.0.0/"><Inventory><productId>PC61</productId><PartInventoryArray><PartInventory><partId>118032</partId><mainPart>false</mainPart><partColor>White</partColor><labelSize>S</labelSize><partDescription>Port &amp; Co Essential Tee</partDescription><quantityAvailable><Quantity><uom>EA</uom><value>25047</value></Quantity></quantityAvailable><InventoryLocationArray><InventoryLocation><inventoryLocationId>1</inventoryLocationId><inventoryLocationName>Seattle</inventoryLocationName><postalCode>98027</postalCode><inventoryLocationQuantity><Quantity><uom>EA</uom><value>3000</value></Quantity></inventoryLocationQuantity></InventoryLocation></InventoryLocationArray></PartInventory><PartInventory><partId>118033</partId><partColor>White</partColor><labelSize>M</labelSize><quantityAvailable><Quantity><uom>EA</uom><value>12</value></Quantity></quantityAvailable></PartInventory></PartInventoryArray></Inventory></ns2:GetInventoryLevelsResponse></S:Body></S:Envelope>`;
+	const levels = parseInventoryLevels(xml);
+	expect(levels.map((level) => [level.partId, level.size, level.available])).toEqual([
+		['118032', 'S', 25047],
+		['118033', 'M', 12]
+	]);
+	expect(levels[0]?.warehouses).toHaveLength(1);
+});

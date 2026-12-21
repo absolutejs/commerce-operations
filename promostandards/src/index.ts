@@ -115,6 +115,10 @@ export type PromoStandardsAdapter = SupplierOperationsAdapter & {
 	): Promise<PromoStandardsPartPrice[]>;
 };
 
+// Popular styles run to megabytes and distributors can take ten seconds or
+// more to answer; past this they are down, not slow.
+const SOAP_TIMEOUT_MS = 45_000;
+
 const postSoap = async (url: string, body: string, action?: string) => {
 	const response = await fetch(url, {
 		body,
@@ -122,7 +126,8 @@ const postSoap = async (url: string, body: string, action?: string) => {
 			'content-type': 'text/xml; charset=utf-8',
 			...(action ? { SOAPAction: action } : {})
 		},
-		method: 'POST'
+		method: 'POST',
+		signal: AbortSignal.timeout(SOAP_TIMEOUT_MS)
 	});
 	const xml = await response.text();
 	if (!response.ok)

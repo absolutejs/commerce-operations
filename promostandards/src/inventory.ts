@@ -136,7 +136,12 @@ export const inventoryPageFrom = (
 export const parseInventoryLevels = (
 	xml: string
 ): PromoStandardsStockLevel[] =>
-	blocks(xml, 'ProductVariationInventory').flatMap((variation) => {
+	[
+		// 2.0.0 names a row PartInventory; 1.x called it
+		// ProductVariationInventory, and some distributors still answer so.
+		...blocks(xml, 'PartInventory'),
+		...blocks(xml, 'ProductVariationInventory')
+	].flatMap((variation) => {
 		const partId = text(variation, 'partId');
 		if (!partId) return [];
 		const warehouses = blocks(variation, 'InventoryLocation').map(
