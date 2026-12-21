@@ -19,8 +19,17 @@ import {
 	type SupplierProductMedia
 } from './media.js';
 
+import {
+	buildPricingEnvelope,
+	parsePartPrices,
+	pricingFault,
+	type PromoStandardsPartPrice,
+	type PromoStandardsPriceRequest
+} from './pricing.js';
+
 export * from './inventory.js';
 export * from './media.js';
+export * from './pricing.js';
 
 export type PromoStandardsCredentials = {
 	accountId: string;
@@ -33,7 +42,15 @@ export type PromoStandardsTransport = {
 	/** Media Content service endpoint (getMediaContent). Optional: without it
 	 *  the adapter cannot pull product photos. */
 	mediaEndpoint?: string;
-	soapAction?: { inventory?: string; media?: string; purchaseOrder?: string };
+	/** Pricing and Configuration service endpoint. Optional: without it the
+	 *  adapter knows no prices. */
+	pricingEndpoint?: string;
+	soapAction?: {
+		inventory?: string;
+		media?: string;
+		pricing?: string;
+		purchaseOrder?: string;
+	};
 };
 
 export type PromoStandardsInventoryInput = {
@@ -91,6 +108,11 @@ export type PromoStandardsAdapter = SupplierOperationsAdapter & {
 	/** Supplier product photos as catalog media (color × view). Empty when
 	 *  no media endpoint is configured. */
 	media(input: PromoStandardsMediaInput): Promise<SupplierProductMedia[]>;
+	/** What this account pays for each part of one style. Empty when no
+	 *  pricing endpoint is configured. */
+	prices(
+		input: Omit<PromoStandardsPriceRequest, 'credentials'>
+	): Promise<PromoStandardsPartPrice[]>;
 };
 
 const postSoap = async (url: string, body: string, action?: string) => {
@@ -161,6 +183,23 @@ export const createPromoStandardsAdapter = (
 			revision: revision ?? null,
 			sourceId: input.id
 		});
+	},
+	prices: async (request) => {
+		const endpoint = input.transport.pricingEndpoint;
+		if (!endpoint) return [];
+		const xml = await postSoap(
+			endpoint,
+			buildPricingEnvelope({ ...request, credentials: input.credentials }),
+			input.transport.soapAction?.pricing ?? 'getConfigurationAndPricing'
+		);
+		const prices = parsePartPrices(xml);
+		// Refusals come back as HTTP 200, as they do for stock.
+		if (prices.length === 0) {
+			const fault = pricingFault(xml);
+			if (fault) throw new Error(`PromoStandards pricing: ${fault}`);
+		}
+
+		return prices;
 	},
 	stock: async ({ colors, partIds, productId, sizes }) => {
 		const xml = await postSoap(

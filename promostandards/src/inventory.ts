@@ -12,6 +12,7 @@
 // gives the per-style lookup, and the adapter exposes it as `stock()`.
 
 import type { SupplierInventoryPage } from '@absolutejs/commerce-operations';
+import { block, blocks, decodeEntities, escapeXml, text } from './xml.js';
 
 export type PromoStandardsInventoryCredentials = {
 	accountId: string;
@@ -53,13 +54,6 @@ export type PromoStandardsStockLevel = {
 	backorderDate: string | null;
 };
 
-const escapeXml = (value: string) =>
-	value
-		.replace(/&/gu, '&amp;')
-		.replace(/</gu, '&lt;')
-		.replace(/>/gu, '&gt;')
-		.replace(/"/gu, '&quot;');
-
 const filterArray = (tag: string, values: string[] | undefined, item: string) =>
 	values && values.length > 0
 		? `\n        <shar:${tag}>${values
@@ -96,44 +90,6 @@ export const buildInventoryLevelsEnvelope = (
 </soapenv:Envelope>`;
 };
 
-// --- minimal XML reading (the INV response is flat and namespaced) ---
-
-const decodeEntities = (value: string) =>
-	value
-		.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gu, '$1')
-		.replace(/&lt;/gu, '<')
-		.replace(/&gt;/gu, '>')
-		.replace(/&quot;/gu, '"')
-		.replace(/&#39;|&apos;/gu, "'")
-		.replace(/&amp;/gu, '&')
-		.trim();
-
-/** All blocks named `tag` (namespace-agnostic) inside `xml`. */
-const blocks = (xml: string, tag: string) => {
-	const out: string[] = [];
-	const open = new RegExp(`<(?:[\\w-]+:)?${tag}(?:\\s[^>]*)?>`, 'gu');
-	for (const match of xml.matchAll(open)) {
-		const start = match.index ?? 0;
-		const close = new RegExp(`</(?:[\\w-]+:)?${tag}>`, 'gu');
-		close.lastIndex = start + match[0].length;
-		const end = close.exec(xml);
-		if (!end) break;
-		out.push(xml.slice(start + match[0].length, end.index));
-	}
-
-	return out;
-};
-
-/** First text value for `tag` (namespace-agnostic). */
-const text = (xml: string, tag: string) => {
-	const match = new RegExp(
-		`<(?:[\\w-]+:)?${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w-]+:)?${tag}>`,
-		'u'
-	).exec(xml);
-
-	return match ? decodeEntities(match[1] ?? '') : null;
-};
-
 /** Quantity blocks carry the number in a nested `<value>`; some suppliers put
  *  it straight in the element. Both are read the same way. */
 const quantity = (xml: string | null) => {
@@ -143,8 +99,6 @@ const quantity = (xml: string | null) => {
 
 	return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : 0;
 };
-
-const block = (xml: string, tag: string) => blocks(xml, tag)[0] ?? null;
 
 const truthy = (value: string | null) =>
 	value !== null && /^(true|yes|1)$/iu.test(value.trim());
