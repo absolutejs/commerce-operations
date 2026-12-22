@@ -14,7 +14,7 @@
   },
   "name": "@absolutejs/commerce-operations-procurement",
   "type": "module",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Build cXML orders and X12 documents for procurement integrations.",
   "author": "Alex Kahn",
   "license": "BUSL-1.1",

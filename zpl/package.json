@@ -17,7 +17,7 @@
     "@absolutejs/commerce-barcodes": "^0.1.0"
   },
   "type": "module",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Render shipping labels for Zebra printers using ZPL.",
   "author": "Alex Kahn",
   "license": "BUSL-1.1",

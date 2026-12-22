@@ -23,3 +23,7 @@ Version 0.2 requires HTTPS endpoints, a stable printable ASCII idempotency key (
 Configure a same-origin `statusUrl` only for a partner implementing this read contract. Call `adapter.inspect(originalDocument)` after a timeout. It sends a GET with the same idempotency header and no body. The partner must return `idempotencyKey`, `reference`, `kind`, `digest`, `externalId` and `status`. Compute the digest from the partner's retained document using `procurementDigest`. It is lowercase SHA-256 over UTF-8 JSON of the ordered array of kind, content type, reference, key and payload. Disable intermediary caching.
 
 Only a matched receipt with accepted status confirms acceptance. Persist that receipt under the original key. A pending, failed, unavailable, unsupported or conflicting result requires review and never triggers retransmission. Keep documents, receipts and credentials on the server.
+
+## Health
+
+transmit failures are `ProcurementRequestError`s carrying the HTTP `status`, the start of the answer, and `commerceFailure`; a body that isn't JSON or doesn't confirm the submission is `invalid`. `inspect()` still answers `unavailable` when it can't ask the vendor, and now says why (`failure`, `reason`), so recovery that keeps finding the vendor unavailable can tell a refused key from an outage.

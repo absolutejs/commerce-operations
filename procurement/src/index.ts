@@ -53,9 +53,115 @@ export type CxmlOrderRequestInput = {
 	timestamp?: string;
 };
 
+/** What a procurement failure means, as `@absolutejs/commerce/health`
+ *  reads it from `commerceFailure`. */
+export type ProcurementFailureKind =
+	| 'allowance'
+	| 'busy'
+	| 'credentials'
+	| 'down'
+	| 'invalid'
+	| 'rejected'
+	| 'timeout';
+
 export type ProcurementObservation =
 	| { state: 'matched'; result: ProcurementResult }
-	| { state: 'conflict' | 'unavailable' | 'unsupported' };
+	| { state: 'conflict' | 'unsupported' }
+	| {
+			state: 'unavailable';
+			/** Why the vendor couldn't be asked, so a recovery that keeps
+			 *  finding it unavailable can tell a refused key from an outage. */
+			failure: ProcurementFailureKind;
+			reason: string;
+	  };
+
+const MAX_BODY_IN_MESSAGE = 300;
+
+const failureForStatus = (status: number): ProcurementFailureKind => {
+	if (status === 401 || status === 403) return 'credentials';
+	if (status === 402) return 'allowance';
+	if (status === 429) return 'busy';
+	if (status === 408 || status === 504) return 'timeout';
+	if (status >= 500) return 'down';
+
+	return 'rejected';
+};
+
+/** A procurement call that failed: its HTTP status when there was one, the
+ *  start of the vendor's answer, and what it means (`commerceFailure`). */
+export class ProcurementRequestError extends Error {
+	readonly body?: string;
+	readonly commerceFailure: ProcurementFailureKind;
+	readonly status?: number;
+
+	constructor(
+		message: string,
+		facts: {
+			body?: string;
+			cause?: unknown;
+			failure: ProcurementFailureKind;
+			status?: number;
+		}
+	) {
+		super(message, { cause: facts.cause });
+		this.name = 'ProcurementRequestError';
+		this.body = facts.body;
+		this.commerceFailure = facts.failure;
+		this.status = facts.status;
+	}
+}
+
+const unreachable = (error: unknown) =>
+	error instanceof ProcurementRequestError
+		? error
+		: new ProcurementRequestError(
+				error instanceof Error && error.name === 'TimeoutError'
+					? 'Procurement request timed out'
+					: `Procurement request failed: ${
+							error instanceof Error ? error.message : String(error)
+						}`,
+				{
+					cause: error,
+					failure:
+						error instanceof Error && error.name === 'TimeoutError'
+							? 'timeout'
+							: 'down'
+				}
+			);
+
+const refused = async (response: Response) => {
+	const body = (await response.text().catch(() => '')).slice(
+		0,
+		MAX_BODY_IN_MESSAGE
+	);
+
+	return new ProcurementRequestError(
+		`Procurement request failed with HTTP ${response.status}${body ? `: ${body}` : ''}`,
+		{
+			body,
+			failure: failureForStatus(response.status),
+			status: response.status
+		}
+	);
+};
+
+const readJson = async (response: Response) => {
+	const text = await response.text();
+	try {
+		const parsed: unknown = JSON.parse(text);
+
+		return parsed;
+	} catch (error) {
+		throw new ProcurementRequestError(
+			'Procurement vendor answered with a body that is not JSON',
+			{
+				body: text.slice(0, MAX_BODY_IN_MESSAGE),
+				cause: error,
+				failure: 'invalid'
+			}
+		);
+	}
+};
 
 export const procurementDigest = async (document: ProcurementDocument) => {
 	const bytes = new TextEncoder().encode(
@@ -75,7 +181,9 @@ export const procurementDigest = async (document: ProcurementDocument) => {
 
 const validIdentity = (text: string) =>
 	typeof text === 'string' && /^[!-~]{1,200}$/u.test(text);
-const validResult = (value: unknown): value is ProcurementResult & Record<string,unknown> => {
+const validResult = (
+	value: unknown
+): value is ProcurementResult & Record<string, unknown> => {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
 	const data = value as ProcurementResult;
 	return (
@@ -114,21 +222,28 @@ export const createHttpProcurementAdapter = (
 		async transmit(document) {
 			if (!document.reference?.trim() || !document.payload?.trim())
 				throw Error('Missing procurement document or reference');
+			const sent = headers(document.idempotencyKey);
 			const response = await read(url.href, {
 				method: 'POST',
 				redirect: 'error',
 				signal: AbortSignal.timeout(30000),
-				headers: {
-					...headers(document.idempotencyKey),
-					'content-type': 'application/json'
-				},
+				headers: { ...sent, 'content-type': 'application/json' },
 				body: JSON.stringify(document)
+			}).catch((error: unknown) => {
+				throw unreachable(error);
 			});
-			if (!response.ok)
-				throw Error('Procurement request failed with HTTP ' + response.status);
-			const result: unknown = await response.json();
+			if (!response.ok) throw await refused(response);
+			const result = await readJson(response).catch((error: unknown) => {
+				throw unreachable(error);
+			});
 			if (!validResult(result))
-				throw Error('Unconfirmed procurement submission');
+				throw new ProcurementRequestError(
+					'Unconfirmed procurement submission: the vendor answered without an externalId and status',
+					{
+						body: JSON.stringify(result).slice(0, MAX_BODY_IN_MESSAGE),
+						failure: 'invalid'
+					}
+				);
 			return result;
 		},
 		async inspect(document) {
@@ -148,8 +263,8 @@ export const createHttpProcurementAdapter = (
 					signal: AbortSignal.timeout(30000),
 					headers: headers(snapshot.idempotencyKey)
 				});
-				if (!response.ok) return { state: 'unavailable' };
-				const data = (await response.json()) as Record<string, unknown>;
+				if (!response.ok) throw await refused(response);
+				const data = await readJson(response);
 				if (
 					!validResult(data) ||
 					data.idempotencyKey !== snapshot.idempotencyKey ||
@@ -162,8 +277,14 @@ export const createHttpProcurementAdapter = (
 					state: 'matched',
 					result: { externalId: data.externalId, status: data.status }
 				};
-			} catch {
-				return { state: 'unavailable' };
+			} catch (error) {
+				// Recovery decides what to do; the cause travels with the answer.
+				const failure = unreachable(error);
+				return {
+					failure: failure.commerceFailure,
+					reason: failure.message,
+					state: 'unavailable'
+				};
 			}
 		}
 	};

@@ -20,7 +20,7 @@
     "@absolutejs/commerce-barcodes": "^0.1.0"
   },
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Render a barcode specification to SVG with bwip-js.",
   "author": "Alex Kahn",
   "license": "BUSL-1.1",

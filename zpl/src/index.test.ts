@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { renderZplLabel } from './index.js';
+import { createZplPrintAdapter, renderZplLabel } from './index.js';
 
 test('renders safe ZPL with copies and dimensions', () => {
 	const zpl = renderZplLabel({
@@ -48,3 +48,21 @@ test('uses Zebra UCC/EAN mode for GS1-128', () => {
 });
 
 export {};
+
+test('says how many detail lines did not fit on the label', async () => {
+	const result = await createZplPrintAdapter().print({
+		copies: 1,
+		document: {
+			barcode: { humanReadable: 'U', symbology: 'code128', value: 'U' },
+			fields: ['a', 'b', 'c', 'd', 'e'].map((value) => ({ value })),
+			heightInches: 2,
+			id: 'label-3',
+			template: 'unit',
+			templateVersion: 1,
+			title: 'Unit',
+			widthInches: 4
+		},
+		idempotencyKey: 'print-3'
+	});
+	expect(result.metadata).toMatchObject({ fieldsOmitted: 2 });
+});

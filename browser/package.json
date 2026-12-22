@@ -18,7 +18,7 @@
     "@absolutejs/commerce-barcodes-bwip": "^0.1.0"
   },
   "type": "module",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Render label sheets as printable HTML with SVG barcodes.",
   "author": "Alex Kahn",
   "license": "BUSL-1.1",

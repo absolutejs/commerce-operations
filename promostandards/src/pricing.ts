@@ -6,6 +6,7 @@
 // on `partId` for their colour and size.
 
 import { block, blocks, escapeXml, text } from './xml.js';
+import { promoStandardsFault } from './errors.js';
 
 export type PromoStandardsPriceRequest = {
 	credentials: { accountId: string; password: string };
@@ -53,16 +54,8 @@ export const buildPricingEnvelope = (input: PromoStandardsPriceRequest) =>
 </soapenv:Envelope>`;
 
 /** The distributor's own words, when it refused the call. */
-export const pricingFault = (xml: string) => {
-	const fault = block(xml, 'Fault') ?? block(xml, 'ErrorMessage');
-	if (!fault) return null;
-
-	return (
-		text(fault, 'faultstring') ??
-		text(fault, 'description') ??
-		'The distributor refused the request.'
-	);
-};
+export const pricingFault = (xml: string) =>
+	promoStandardsFault(xml)?.message ?? null;
 
 /** One row per part and quantity break. */
 export const parsePartPrices = (xml: string): PromoStandardsPartPrice[] =>
@@ -72,10 +65,7 @@ export const parsePartPrices = (xml: string): PromoStandardsPartPrice[] =>
 
 		return blocks(part, 'PartPrice').flatMap((entry) => {
 			const price = Number.parseFloat(text(entry, 'price') ?? '');
-			const minimum = Number.parseInt(
-				text(entry, 'minQuantity') ?? '1',
-				10
-			);
+			const minimum = Number.parseInt(text(entry, 'minQuantity') ?? '1', 10);
 
 			return Number.isFinite(price)
 				? [

@@ -17,7 +17,7 @@
   },
   "name": "@absolutejs/commerce-operations-promostandards",
   "type": "module",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Read inventory and prices, submit purchase orders and query media with PromoStandards.",
   "author": "Alex Kahn",
   "license": "BUSL-1.1",
