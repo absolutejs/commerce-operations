@@ -51,8 +51,12 @@ export const renderBrowserLabel = (request: PrintRequest) => {
 				`<div>${field.label ? `<strong>${escapeHtml(field.label)}:</strong> ` : ''}${escapeHtml(field.value)}</div>`
 		)
 		.join('');
+	// At least one label: an empty sheet would still report "printed".
+	const copies = Number.isFinite(request.copies)
+		? Math.max(1, Math.floor(request.copies))
+		: 1;
 	const labels = Array.from(
-		{ length: request.copies },
+		{ length: copies },
 		() => `<main class="label">
 <div class="template">${escapeHtml(document.template)} · v${document.templateVersion}</div>
 <h1>${escapeHtml(document.title)}</h1>

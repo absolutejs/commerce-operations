@@ -31,6 +31,8 @@ const commandFor = (symbology: BarcodeSymbology) => {
 	return '^BCN,75,Y,N,N';
 };
 
+const MAX_FIELDS = 3;
+
 export const createZplPrintAdapter = (
 	input: ZplAdapterInput = {}
 ): BarcodePrinterAdapter => ({
@@ -38,13 +40,17 @@ export const createZplPrintAdapter = (
 	id: input.id ?? 'zpl',
 	print: async (request) => {
 		const zpl = renderZplLabel(request, input.dpi);
-		const result = input.transport
-			? await input.transport(zpl, request)
-			: {};
+		const result = input.transport ? await input.transport(zpl, request) : {};
 
 		return {
 			externalId: result.externalId,
-			metadata: { manual: !input.transport },
+			metadata: {
+				manual: !input.transport,
+				// The label has room for three detail lines; say what was left off.
+				...(request.document.fields.length > MAX_FIELDS && {
+					fieldsOmitted: request.document.fields.length - MAX_FIELDS
+				})
+			},
 			status: input.transport ? 'printed' : 'accepted'
 		};
 	},
@@ -55,13 +61,15 @@ export const renderZplLabel = (request: PrintRequest, dpi = 203) => {
 	const width = Math.round(document.widthInches * dpi);
 	const height = Math.round(document.heightInches * dpi);
 	const fields = document.fields
-		.slice(0, 3)
+		.slice(0, MAX_FIELDS)
 		.map(
 			(field, index) =>
 				`^FO30,${290 + index * 28}^A0N,22,22^FD${escapeZpl(field.label ? `${field.label}: ${field.value}` : field.value)}^FS`
 		)
 		.join('');
-	const copies = Math.max(1, Math.floor(request.copies));
+	const copies = Number.isFinite(request.copies)
+		? Math.max(1, Math.floor(request.copies))
+		: 1;
 
 	return `^XA^PW${width}^LL${height}^FO30,22^A0N,30,30^FD${escapeZpl(document.title)}^FS^FO30,65${commandFor(document.barcode.symbology)}^FD${escapeZpl(document.barcode.value)}^FS${fields}^PQ${copies},0,1,N^XZ`;
 };

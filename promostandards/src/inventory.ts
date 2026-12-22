@@ -13,6 +13,7 @@
 
 import type { SupplierInventoryPage } from '@absolutejs/commerce-operations';
 import { block, blocks, decodeEntities, escapeXml, text } from './xml.js';
+import { PromoStandardsError, promoStandardsFault } from './errors.js';
 
 export type PromoStandardsInventoryCredentials = {
 	accountId: string;
@@ -54,7 +55,11 @@ export type PromoStandardsStockLevel = {
 	backorderDate: string | null;
 };
 
-const filterArray = (tag: string, values: string[] | undefined, item: string) =>
+const filterArray = (
+	tag: string,
+	values: string[] | undefined,
+	item: string
+) =>
 	values && values.length > 0
 		? `\n        <shar:${tag}>${values
 				.map(
@@ -83,8 +88,8 @@ export const buildInventoryLevelsEnvelope = (
       <shar:id>${escapeXml(input.credentials.accountId)}</shar:id>
       <shar:password>${escapeXml(input.credentials.password)}</shar:password>
       <shar:productId>${escapeXml(input.productId)}</shar:productId>${
-			filters ? `\n      <ns:Filter>${filters}\n      </ns:Filter>` : ''
-		}
+				filters ? `\n      <ns:Filter>${filters}\n      </ns:Filter>` : ''
+			}
     </ns:GetInventoryLevelsRequest>
   </soapenv:Body>
 </soapenv:Envelope>`;
@@ -96,8 +101,14 @@ const quantity = (xml: string | null) => {
 	if (!xml) return 0;
 	const raw = text(xml, 'value') ?? decodeEntities(xml);
 	const parsed = Number.parseFloat(raw);
+	// A quantity that is there but can't be read is not zero stock.
+	if (!Number.isFinite(parsed))
+		throw new PromoStandardsError(
+			`PromoStandards inventory: a quantity reads "${raw.slice(0, 40)}", not a number`,
+			{ failure: 'invalid' }
+		);
 
-	return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : 0;
+	return Math.max(0, Math.round(parsed));
 };
 
 const truthy = (value: string | null) =>
@@ -105,17 +116,8 @@ const truthy = (value: string | null) =>
 
 /** The distributor's own error text, when it refused the call. Suppliers
  *  answer a bad password with a SOAP fault, not an HTTP error. */
-export const inventoryFault = (xml: string) => {
-	const fault = block(xml, 'Fault') ?? block(xml, 'ServiceMessageArray');
-	if (!fault) return null;
-
-	return (
-		text(fault, 'faultstring') ??
-		text(fault, 'description') ??
-		text(fault, 'message') ??
-		'The distributor refused the request.'
-	);
-};
+export const inventoryFault = (xml: string) =>
+	promoStandardsFault(xml)?.message ?? null;
 /** The same levels in the supplier contract's page shape, for code that
  *  speaks `SupplierInventoryPage` rather than PromoStandards. */
 export const inventoryPageFrom = (
@@ -133,9 +135,7 @@ export const inventoryPageFrom = (
 	}))
 });
 /** Parse a `getInventoryLevels` response into one row per colour × size. */
-export const parseInventoryLevels = (
-	xml: string
-): PromoStandardsStockLevel[] =>
+export const parseInventoryLevels = (xml: string): PromoStandardsStockLevel[] =>
 	[
 		// 2.0.0 names a row PartInventory; 1.x called it
 		// ProductVariationInventory, and some distributors still answer so.
@@ -146,9 +146,7 @@ export const parseInventoryLevels = (
 		if (!partId) return [];
 		const warehouses = blocks(variation, 'InventoryLocation').map(
 			(location) => ({
-				available: quantity(
-					block(location, 'inventoryLocationQuantity')
-				),
+				available: quantity(block(location, 'inventoryLocationQuantity')),
 				id: text(location, 'inventoryLocationId'),
 				name: text(location, 'inventoryLocationName'),
 				postalCode: text(location, 'postalCode')
@@ -160,10 +158,7 @@ export const parseInventoryLevels = (
 			{
 				available: stated
 					? quantity(stated)
-					: warehouses.reduce(
-							(total, house) => total + house.available,
-							0
-						),
+					: warehouses.reduce((total, house) => total + house.available, 0),
 				backorderDate: text(variation, 'expectedInventoryDate'),
 				color: text(variation, 'partColor'),
 				description: text(variation, 'partDescription'),

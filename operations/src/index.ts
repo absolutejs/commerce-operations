@@ -45,9 +45,7 @@ export type SupplierPurchaseOrder = {
 export type SupplierOperationsAdapter = {
 	id: string;
 	inventory(input: SupplierInventoryInput): Promise<SupplierInventoryPage>;
-	transmitPurchaseOrder(
-		order: SupplierPurchaseOrder
-	): Promise<ProviderResult>;
+	transmitPurchaseOrder(order: SupplierPurchaseOrder): Promise<ProviderResult>;
 };
 
 export type AccountingDocument = {
@@ -105,15 +103,101 @@ export type LocalDeliveryInput = {
 	stops: DeliveryStop[];
 };
 
-type HttpJsonInput = { body?: unknown; method?: string; token?: string };
+type HttpJsonInput = {
+	body?: unknown;
+	method?: string;
+	timeoutMs?: number;
+	token?: string;
+};
 type HttpSupplierAdapterInput = {
 	baseUrl: string;
 	id: string;
+	/** How long a request may take before it fails. Default 30 s. */
+	timeoutMs?: number;
 	token?: string;
 };
-type WebhookAdapterInput = { id: string; token?: string; url: string };
+type WebhookAdapterInput = {
+	id: string;
+	/** How long a request may take before it fails. Default 30 s. */
+	timeoutMs?: number;
+	token?: string;
+	url: string;
+};
 
-const httpJson = async <T>(url: string, input: HttpJsonInput) => {
+/** What a provider failure means, as `@absolutejs/commerce/health` reads it.
+ *  `allowance` and `credentials` last until someone fixes the account. */
+export type CommerceFailureKind =
+	| 'allowance'
+	| 'busy'
+	| 'credentials'
+	| 'down'
+	| 'error'
+	| 'invalid'
+	| 'rejected'
+	| 'timeout';
+
+const DEFAULT_TIMEOUT_MS = 30_000;
+const MAX_BODY_IN_MESSAGE = 300;
+
+/** The kind of failure an HTTP status means. */
+export const commerceFailureForStatus = (
+	status: number
+): CommerceFailureKind => {
+	if (status === 401 || status === 403) return 'credentials';
+	if (status === 402) return 'allowance';
+	if (status === 429) return 'busy';
+	if (status === 408 || status === 504) return 'timeout';
+	if (status >= 500) return 'down';
+	if (status >= 400) return 'rejected';
+
+	return 'error';
+};
+
+/** A provider call that failed: its HTTP status when there was one, the start
+ *  of its answer, and what the failure means (`commerceFailure`). */
+export class ProviderRequestError extends Error {
+	readonly body?: string;
+	readonly commerceFailure: CommerceFailureKind;
+	readonly status?: number;
+
+	constructor(
+		message: string,
+		facts: {
+			body?: string;
+			cause?: unknown;
+			failure: CommerceFailureKind;
+			status?: number;
+		}
+	) {
+		super(message, { cause: facts.cause });
+		this.name = 'ProviderRequestError';
+		this.body = facts.body;
+		this.commerceFailure = facts.failure;
+		this.status = facts.status;
+	}
+}
+
+const requestFailure = (url: string, error: unknown) => {
+	const name = error instanceof Error ? error.name : '';
+	const timedOut = name === 'TimeoutError';
+
+	return new ProviderRequestError(
+		timedOut
+			? `Provider request to ${new URL(url).host} timed out`
+			: `Provider request to ${new URL(url).host} failed: ${
+					error instanceof Error ? error.message : String(error)
+				}`,
+		{ cause: error, failure: timedOut ? 'timeout' : 'down' }
+	);
+};
+
+const invalidAnswer = (url: string, why: string, body?: string) =>
+	new ProviderRequestError(
+		`Provider at ${new URL(url).host} answered with ${why}`,
+		{ body: body?.slice(0, MAX_BODY_IN_MESSAGE), failure: 'invalid' }
+	);
+
+const httpJson = async (url: string, input: HttpJsonInput) => {
 	const response = await fetch(url, {
 		body: input.body === undefined ? undefined : JSON.stringify(input.body),
 		headers: {
@@ -123,12 +207,91 @@ const httpJson = async <T>(url: string, input: HttpJsonInput) => {
 				: { 'content-type': 'application/json' }),
 			...(input.token ? { authorization: `Bearer ${input.token}` } : {})
 		},
-		method: input.method ?? (input.body === undefined ? 'GET' : 'POST')
+		method: input.method ?? (input.body === undefined ? 'GET' : 'POST'),
+		signal: AbortSignal.timeout(input.timeoutMs ?? DEFAULT_TIMEOUT_MS)
+	}).catch((error: unknown) => {
+		throw requestFailure(url, error);
+	});
+	const text = await response.text().catch((error: unknown) => {
+		throw requestFailure(url, error);
 	});
 	if (!response.ok)
-		throw new Error(`Provider request failed with HTTP ${response.status}`);
+		throw new ProviderRequestError(
+			`Provider request failed with HTTP ${response.status}${
+				text ? `: ${text.slice(0, MAX_BODY_IN_MESSAGE)}` : ''
+			}`,
+			{
+				body: text.slice(0, MAX_BODY_IN_MESSAGE),
+				failure: commerceFailureForStatus(response.status),
+				status: response.status
+			}
+		);
+	try {
+		const parsed: unknown = JSON.parse(text);
 
-	return (await response.json()) as T;
+		return parsed;
+	} catch {
+		throw invalidAnswer(url, 'a body that is not JSON', text);
+	}
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const RESULT_STATUSES: readonly unknown[] = ['accepted', 'failed', 'pending'];
+
+/* A provider's answer is checked against the contract, so an error body or an
+ * empty object is a failure, not a result with nothing in it. */
+const providerResult = async (url: string, input: HttpJsonInput) => {
+	const answer = await httpJson(url, input);
+	if (
+		!isRecord(answer) ||
+		typeof answer.externalId !== 'string' ||
+		!RESULT_STATUSES.includes(answer.status)
+	)
+		throw invalidAnswer(
+			url,
+			'something other than a result (externalId and status)',
+			JSON.stringify(answer)
+		);
+	if (answer.metadata !== undefined && !isRecord(answer.metadata))
+		throw invalidAnswer(url, 'result metadata that is not an object');
+
+	// The checks above are the contract's fields.
+	return answer as ProviderResult;
+};
+
+const isInventoryRecord = (value: unknown) =>
+	isRecord(value) &&
+	typeof value.sku === 'string' &&
+	typeof value.variantId === 'string' &&
+	typeof value.available === 'number' &&
+	Number.isFinite(value.available);
+
+const inventoryPage = async (url: string, input: HttpJsonInput) => {
+	const answer = await httpJson(url, input);
+	if (
+		!isRecord(answer) ||
+		!Array.isArray(answer.records) ||
+		typeof answer.hasMore !== 'boolean'
+	)
+		throw invalidAnswer(
+			url,
+			'something other than an inventory page (records and hasMore)',
+			JSON.stringify(answer)
+		);
+	const unreadable = answer.records.findIndex(
+		(record) => !isInventoryRecord(record)
+	);
+	if (unreadable >= 0)
+		throw invalidAnswer(
+			url,
+			`inventory record ${unreadable} without a sku, variantId and a number available`,
+			JSON.stringify(answer.records[unreadable])
+		);
+
+	// The checks above are the contract's fields.
+	return answer as SupplierInventoryPage;
 };
 
 export const createHttpSupplierAdapter = (
@@ -140,18 +303,17 @@ export const createHttpSupplierAdapter = (
 		if (cursor) url.searchParams.set('cursor', cursor);
 		if (limit) url.searchParams.set('limit', String(limit));
 
-		return httpJson<SupplierInventoryPage>(url.toString(), {
+		return inventoryPage(url.toString(), {
+			timeoutMs: input.timeoutMs,
 			token: input.token
 		});
 	},
 	transmitPurchaseOrder: (order) =>
-		httpJson<ProviderResult>(
-			new URL('/purchase-orders', input.baseUrl).toString(),
-			{
-				body: order,
-				token: input.token
-			}
-		)
+		providerResult(new URL('/purchase-orders', input.baseUrl).toString(), {
+			body: order,
+			timeoutMs: input.timeoutMs,
+			token: input.token
+		})
 });
 
 export const createWebhookAccountingAdapter = (
@@ -159,8 +321,9 @@ export const createWebhookAccountingAdapter = (
 ): AccountingAdapter => ({
 	id: input.id,
 	post: (document) =>
-		httpJson<ProviderResult>(input.url, {
+		providerResult(input.url, {
 			body: document,
+			timeoutMs: input.timeoutMs,
 			token: input.token
 		})
 });
@@ -170,8 +333,9 @@ export const createWebhookDeliveryAdapter = (
 ): LocalDeliveryAdapter => ({
 	id: input.id,
 	dispatch: (route) =>
-		httpJson<ProviderResult>(input.url, {
+		providerResult(input.url, {
 			body: route,
+			timeoutMs: input.timeoutMs,
 			token: input.token
 		})
 });
@@ -181,8 +345,9 @@ export const createWebhookNotificationAdapter = (
 ): NotificationAdapter => ({
 	id: input.id,
 	send: (message) =>
-		httpJson<ProviderResult>(input.url, {
+		providerResult(input.url, {
 			body: message,
+			timeoutMs: input.timeoutMs,
 			token: input.token
 		})
 });
@@ -196,8 +361,7 @@ export type Tender = {
 export const validateTenders = (totalCents: number, tenders: Tender[]) => {
 	if (!Number.isInteger(totalCents) || totalCents < 0)
 		throw new Error('Transaction total must be a positive integer');
-	if (tenders.length === 0)
-		throw new Error('At least one tender is required');
+	if (tenders.length === 0) throw new Error('At least one tender is required');
 	if (
 		tenders.some(
 			(tender) =>
@@ -205,23 +369,14 @@ export const validateTenders = (totalCents: number, tenders: Tender[]) => {
 		)
 	)
 		throw new Error('Every tender amount must be a positive integer');
-	const tendered = tenders.reduce(
-		(sum, tender) => sum + tender.amountCents,
-		0
-	);
+	const tendered = tenders.reduce((sum, tender) => sum + tender.amountCents, 0);
 	if (tendered < totalCents) throw new Error('Transaction is underpaid');
 
 	return { changeCents: tendered - totalCents, tenderedCents: tendered };
 };
 
 export type BarcodeIntent =
-	| 'consume'
-	| 'pack'
-	| 'produce'
-	| 'qc'
-	| 'receive'
-	| 'ship'
-	| 'start';
+	'consume' | 'pack' | 'produce' | 'qc' | 'receive' | 'ship' | 'start';
 
 export type IdentifierType =
 	| 'customer-sku'

@@ -6,7 +6,6 @@ import type {
 } from '@absolutejs/commerce-operations';
 import {
 	buildInventoryLevelsEnvelope,
-	inventoryFault,
 	parseInventoryLevels,
 	type PromoStandardsStockLevel
 } from './inventory.js';
@@ -22,11 +21,20 @@ import {
 import {
 	buildPricingEnvelope,
 	parsePartPrices,
-	pricingFault,
 	type PromoStandardsPartPrice,
 	type PromoStandardsPriceRequest
 } from './pricing.js';
 
+import {
+	failureForStatus,
+	promoStandardsFault,
+	PromoStandardsError,
+	requireAnswer,
+	unreadableRows
+} from './errors.js';
+import { blocks } from './xml.js';
+
+export * from './errors.js';
 export * from './inventory.js';
 export * from './media.js';
 export * from './pricing.js';
@@ -119,6 +127,19 @@ export type PromoStandardsAdapter = SupplierOperationsAdapter & {
 // more to answer; past this they are down, not slow.
 const SOAP_TIMEOUT_MS = 45_000;
 
+const unreachable = (url: string, error: unknown) => {
+	const timedOut = error instanceof Error && error.name === 'TimeoutError';
+
+	return new PromoStandardsError(
+		timedOut
+			? `PromoStandards request to ${new URL(url).host} timed out`
+			: `PromoStandards request to ${new URL(url).host} failed: ${
+					error instanceof Error ? error.message : String(error)
+				}`,
+		{ cause: error, failure: timedOut ? 'timeout' : 'down' }
+	);
+};
+
 const postSoap = async (url: string, body: string, action?: string) => {
 	const response = await fetch(url, {
 		body,
@@ -128,12 +149,26 @@ const postSoap = async (url: string, body: string, action?: string) => {
 		},
 		method: 'POST',
 		signal: AbortSignal.timeout(SOAP_TIMEOUT_MS)
+	}).catch((error: unknown) => {
+		throw unreachable(url, error);
 	});
-	const xml = await response.text();
-	if (!response.ok)
-		throw new Error(
-			`PromoStandards request failed with HTTP ${response.status}: ${xml.slice(0, 500)}`
+	const xml = await response.text().catch((error: unknown) => {
+		throw unreachable(url, error);
+	});
+	if (!response.ok) {
+		const fault = promoStandardsFault(xml);
+		throw new PromoStandardsError(
+			`PromoStandards request failed with HTTP ${response.status}: ${
+				fault?.message ?? xml.slice(0, 500)
+			}`,
+			{
+				body: xml,
+				code: fault?.code,
+				failure: failureForStatus(response.status, fault?.message),
+				status: response.status
+			}
 		);
+	}
 
 	return xml;
 };
@@ -174,15 +209,18 @@ export const createPromoStandardsAdapter = (
 		};
 		const xml = await postSoap(
 			endpoint,
-			(
-				input.mapper?.buildMediaContentEnvelope ??
-				buildMediaContentEnvelope
-			)(request),
+			(input.mapper?.buildMediaContentEnvelope ?? buildMediaContentEnvelope)(
+				request
+			),
 			input.transport.soapAction?.media ?? 'getMediaContent'
 		);
-		const items = (input.mapper?.parseMediaContent ?? parseMediaContent)(
-			xml
-		);
+		// A refused call answers 200 with a fault, which would otherwise read
+		// as "this style has no photos".
+		requireAnswer(xml, 'media', 'GetMediaContentResponse');
+		const items = (input.mapper?.parseMediaContent ?? parseMediaContent)(xml);
+		const rows = blocks(xml, 'MediaContent').length;
+		if (rows > 0 && items.length === 0)
+			throw unreadableRows('media', rows, xml);
 
 		return toProductMedia(items, {
 			revision: revision ?? null,
@@ -197,12 +235,12 @@ export const createPromoStandardsAdapter = (
 			buildPricingEnvelope({ ...request, credentials: input.credentials }),
 			input.transport.soapAction?.pricing ?? 'getConfigurationAndPricing'
 		);
-		const prices = parsePartPrices(xml);
 		// Refusals come back as HTTP 200, as they do for stock.
-		if (prices.length === 0) {
-			const fault = pricingFault(xml);
-			if (fault) throw new Error(`PromoStandards pricing: ${fault}`);
-		}
+		requireAnswer(xml, 'pricing', 'GetConfigurationAndPricingResponse');
+		const prices = parsePartPrices(xml);
+		const rows = blocks(xml, 'Part').length;
+		if (rows > 0 && prices.length === 0)
+			throw unreadableRows('pricing', rows, xml);
 
 		return prices;
 	},
@@ -218,13 +256,15 @@ export const createPromoStandardsAdapter = (
 			}),
 			input.transport.soapAction?.inventory ?? 'getInventoryLevels'
 		);
-		const levels = parseInventoryLevels(xml);
 		// A refused call answers HTTP 200 with a fault body; without this it
 		// would read as "the distributor has none of these".
-		if (levels.length === 0) {
-			const fault = inventoryFault(xml);
-			if (fault) throw new Error(`PromoStandards inventory: ${fault}`);
-		}
+		requireAnswer(xml, 'inventory', 'GetInventoryLevelsResponse');
+		const levels = parseInventoryLevels(xml);
+		const rows =
+			blocks(xml, 'PartInventory').length +
+			blocks(xml, 'ProductVariationInventory').length;
+		if (rows > 0 && levels.length === 0)
+			throw unreadableRows('inventory', rows, xml);
 
 		return levels;
 	},

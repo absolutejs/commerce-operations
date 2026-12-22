@@ -25,3 +25,21 @@ test('renders multiple escaped browser labels', () => {
 });
 
 export {};
+
+test('zero copies still renders one label', () => {
+	const html = renderBrowserLabel({
+		copies: 0,
+		document: {
+			barcode: { humanReadable: 'U', symbology: 'code128', value: 'U' },
+			fields: [],
+			heightInches: 2,
+			id: 'label-2',
+			template: 'unit',
+			templateVersion: 1,
+			title: 'Unit',
+			widthInches: 4
+		},
+		idempotencyKey: 'print-2'
+	});
+	expect(html.match(/class="label"/gu)).toHaveLength(1);
+});

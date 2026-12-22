@@ -13,3 +13,7 @@ import { renderBarcodeSvg } from '@absolutejs/commerce-barcodes-bwip';
 ```
 
 Licensed under BUSL-1.1. See [LICENSE](LICENSE).
+
+## Health
+
+nothing to watch. It renders barcode SVG with bwip-js and does no I/O.

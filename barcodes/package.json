@@ -14,7 +14,7 @@
   },
   "name": "@absolutejs/commerce-barcodes",
   "type": "module",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Validate GTINs, parse GS1 scans and define label and printer contracts.",
   "author": "Alex Kahn",
   "license": "BUSL-1.1",
