@@ -141,10 +141,8 @@ function inspectCommerceOperationsProcurement(r, { absent, unknown }) {
       (v) => Number.isFinite(v) && v > 0,
     );
     const price = item.literal("unitPrice");
-    if (prod && text(price) && Number(price) > 0)
-      warnings.add(
-        "The cXML builder writes a zero order total. Verify totals before submission",
-      );
+    if (text(price) && !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(price.trim()))
+      errors.add("Use a decimal item unitPrice");
   }
 }
 export default {

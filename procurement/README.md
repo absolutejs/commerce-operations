@@ -27,3 +27,9 @@ Only a matched receipt with accepted status confirms acceptance. Persist that re
 ## Health
 
 transmit failures are `ProcurementRequestError`s carrying the HTTP `status`, the start of the answer, and `commerceFailure`; a body that isn't JSON or doesn't confirm the submission is `invalid`. `inspect()` still answers `unavailable` when it can't ask the vendor, and now says why (`failure`, `reason`), so recovery that keeps finding the vendor unavailable can tell a refused key from an outage.
+
+## cXML order totals
+
+Starting with 0.2.4, the order total is the sum of quantity times decimal unit price for each line. The calculation preserves decimal precision without currency rounding. It excludes any tax or shipping amounts outside the supplied lines. Pass positive finite quantities and decimal price strings without grouping separators.
+
+Persist the original serialized payload for recovery. Regenerating an earlier order with a corrected total changes its receipt digest. Inspect an outstanding submission using its original document before deciding whether another order is necessary.
