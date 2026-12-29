@@ -298,7 +298,37 @@ const escapeXml = (value: string) =>
 		.replaceAll('"', '&quot;')
 		.replaceAll("'", '&apos;');
 
+// Multiply the decimal text sent on the wire, without introducing binary
+// floating-point rounding or assuming a two-decimal currency.
+const orderTotal = (items: CxmlOrderItem[]) => {
+	let total = 0n;
+	let scale = 0;
+	for (const { quantity, unitPrice } of items) {
+		if (!Number.isFinite(quantity) || quantity <= 0)
+			throw new RangeError('Expected a positive finite cXML quantity');
+		const price = unitPrice.trim();
+		if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(price))
+			throw new TypeError('Expected a decimal cXML unit price');
+
+		// String(number) uses exponential notation for very small or large
+		// quantities. Its exponent is bounded by the finite number range.
+		const [amount, exponent = '0'] = String(quantity).split('e');
+		const fraction = (value: string) => value.split('.')[1]?.length ?? 0;
+		const lineScale = fraction(price) + fraction(amount) - Number(exponent);
+		const line = BigInt(price.replace('.', '')) * BigInt(amount.replace('.', ''));
+		if (lineScale > scale) {
+			total *= 10n ** BigInt(lineScale - scale);
+			scale = lineScale;
+		}
+		total += line * 10n ** BigInt(scale - lineScale);
+	}
+	if (!scale) return String(total);
+	const digits = String(total < 0n ? -total : total).padStart(scale + 1, '0');
+	return (total < 0n ? '-' : '') + digits.slice(0, -scale) + '.' + digits.slice(-scale);
+};
+
 export const buildCxmlOrderRequest = (input: CxmlOrderRequestInput) => {
+	const total = orderTotal(input.items);
 	const timestamp = input.timestamp ?? new Date().toISOString();
 	const items = input.items
 		.map(
@@ -307,7 +337,7 @@ export const buildCxmlOrderRequest = (input: CxmlOrderRequestInput) => {
 		)
 		.join('');
 
-	return `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE cXML SYSTEM "http://xml.cxml.org/schemas/cXML/1.2.063/cXML.dtd"><cXML payloadID="${escapeXml(input.orderId)}" timestamp="${escapeXml(timestamp)}"><Header><From><Credential domain="NetworkID"><Identity>${escapeXml(input.buyerCookie)}</Identity></Credential></From><To><Credential domain="DUNS"><Identity>${escapeXml(input.supplierDomain)}</Identity></Credential></To><Sender><Credential domain="NetworkID"><Identity>${escapeXml(input.buyerCookie)}</Identity><SharedSecret>${escapeXml(input.sharedSecret)}</SharedSecret></Credential><UserAgent>AbsoluteJS Commerce Operations</UserAgent></Sender></Header><Request deploymentMode="${input.deploymentMode ?? 'test'}"><OrderRequest><OrderRequestHeader orderID="${escapeXml(input.orderId)}" orderDate="${escapeXml(timestamp)}" type="new"><Total><Money currency="${escapeXml(input.currency)}">0</Money></Total><ShipTo><Address><Name xml:lang="en">${escapeXml(input.deliverTo)}</Name></Address></ShipTo></OrderRequestHeader>${items}</OrderRequest></Request></cXML>`;
+	return `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE cXML SYSTEM "http://xml.cxml.org/schemas/cXML/1.2.063/cXML.dtd"><cXML payloadID="${escapeXml(input.orderId)}" timestamp="${escapeXml(timestamp)}"><Header><From><Credential domain="NetworkID"><Identity>${escapeXml(input.buyerCookie)}</Identity></Credential></From><To><Credential domain="DUNS"><Identity>${escapeXml(input.supplierDomain)}</Identity></Credential></To><Sender><Credential domain="NetworkID"><Identity>${escapeXml(input.buyerCookie)}</Identity><SharedSecret>${escapeXml(input.sharedSecret)}</SharedSecret></Credential><UserAgent>AbsoluteJS Commerce Operations</UserAgent></Sender></Header><Request deploymentMode="${input.deploymentMode ?? 'test'}"><OrderRequest><OrderRequestHeader orderID="${escapeXml(input.orderId)}" orderDate="${escapeXml(timestamp)}" type="new"><Total><Money currency="${escapeXml(input.currency)}">${total}</Money></Total><ShipTo><Address><Name xml:lang="en">${escapeXml(input.deliverTo)}</Name></Address></ShipTo></OrderRequestHeader>${items}</OrderRequest></Request></cXML>`;
 };
 
 export const buildX12 = (segments: Array<Array<string | number>>) => {
