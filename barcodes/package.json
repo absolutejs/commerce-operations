@@ -10,11 +10,12 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "name": "@absolutejs/commerce-barcodes",
   "type": "module",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Validate GTINs, parse GS1 scans and define label and printer contracts.",
   "author": "Alex Kahn",
   "license": "BUSL-1.1",
@@ -30,7 +31,8 @@
     "dist",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -49,6 +51,8 @@
       "standaloneSlots": [
         "printer"
       ]
-    }
+    },
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }

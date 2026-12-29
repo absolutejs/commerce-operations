@@ -10,7 +10,8 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "name": "@absolutejs/commerce-barcode-adapter-browser",
   "peerDependencies": {
@@ -18,7 +19,7 @@
     "@absolutejs/commerce-barcodes-bwip": "^0.1.0"
   },
   "type": "module",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Render label sheets as printable HTML with SVG barcodes.",
   "author": "Alex Kahn",
   "license": "BUSL-1.1",
@@ -34,7 +35,8 @@
     "dist",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -66,6 +68,8 @@
           ]
         }
       ]
-    }
+    },
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }

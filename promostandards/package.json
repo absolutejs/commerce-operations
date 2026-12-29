@@ -13,11 +13,12 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "name": "@absolutejs/commerce-operations-promostandards",
   "type": "module",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Read inventory and prices, submit purchase orders and query media with PromoStandards.",
   "author": "Alex Kahn",
   "license": "BUSL-1.1",
@@ -33,7 +34,8 @@
     "dist",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -46,6 +48,8 @@
     "check:package": "bun run build && bun run test"
   },
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }

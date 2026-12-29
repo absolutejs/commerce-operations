@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/commerce-operations",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "exports": {
     ".": {
@@ -13,7 +13,8 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "files": [
     "LICENSE",
@@ -21,7 +22,8 @@
     "dist",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "description": "Connect supplier, accounting, delivery and notification services to commerce workflows.",
   "author": "Alex Kahn",
@@ -46,6 +48,8 @@
     "@absolutejs/commerce-barcodes": "workspace:^"
   },
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }

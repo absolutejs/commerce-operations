@@ -13,14 +13,15 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "name": "@absolutejs/commerce-barcodes-bwip",
   "peerDependencies": {
     "@absolutejs/commerce-barcodes": "^0.1.0"
   },
   "type": "module",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Render a barcode specification to SVG with bwip-js.",
   "author": "Alex Kahn",
   "license": "BUSL-1.1",
@@ -36,7 +37,8 @@
     "dist",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -52,6 +54,8 @@
     "@absolutejs/commerce-barcodes": "workspace:*"
   },
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }
