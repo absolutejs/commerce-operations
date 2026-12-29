@@ -10,11 +10,12 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "name": "@absolutejs/commerce-operations-procurement",
   "type": "module",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Build cXML orders and X12 documents for procurement integrations.",
   "author": "Alex Kahn",
   "license": "BUSL-1.1",
@@ -30,7 +31,8 @@
     "dist",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -43,6 +45,8 @@
     "check:package": "bun run build && bun run test"
   },
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }
