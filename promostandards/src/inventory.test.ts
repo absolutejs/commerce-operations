@@ -162,7 +162,7 @@ test('a bad password throws instead of reporting an empty warehouse', async () =
 				purchaseOrderEndpoint: 'https://example.test/po'
 			}
 		});
-		expect(adapter.stock({ productId: 'PC61' })).rejects.toThrow(
+		await expect(adapter.stock({ productId: 'PC61' })).rejects.toThrow(
 			/Authentication failed/u
 		);
 	} finally {
