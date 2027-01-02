@@ -77,7 +77,7 @@ export type SsActivewearClientInput = {
 };
 
 const BASE_URL = "https://api.ssactivewear.com/v2";
-const PHOTO_BASE = "https://www.ssactivewear.com/";
+const PHOTO_BASE = "https://cdn.ssactivewear.com/";
 const DEFAULT_TIMEOUT_MS = 60_000;
 /** S&S allows 60 calls a minute and says how many are left. */
 const WINDOW_MS = 60_000;

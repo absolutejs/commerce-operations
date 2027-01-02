@@ -61,7 +61,7 @@ describe("S&S Activewear", () => {
     expect(style).toMatchObject({
       brand: "Gildan",
       partNumber: "00760",
-      photo: "https://www.ssactivewear.com/Images/Style/39_fl.jpg",
+      photo: "https://cdn.ssactivewear.com/Images/Style/39_fl.jpg",
       styleId: 39,
       styleName: "2000",
     });
