@@ -1,0 +1,31 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/commerce-operations-ssactivewear",
+    "category": "commerce",
+    "tagline": "Read the S&S Activewear catalog, stock and account prices",
+    "description": "Read the S&S Activewear catalog: styles, colors, sizes, photos, stock and the prices an account pays.",
+    "docsUrl": "https://github.com/absolutejs/commerce-operations/tree/main/ssactivewear"
+  },
+  "discovery": {
+    "intents": [
+      "read the S&S Activewear catalog, stock and account prices"
+    ],
+    "keywords": [
+      "commerce",
+      "operations",
+      "ssactivewear",
+      "s&s activewear",
+      "apparel"
+    ]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import createSsActivewearClient from @absolutejs/commerce-operations-ssactivewear in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": []
+}

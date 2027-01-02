@@ -11,6 +11,7 @@ const examples = {
   procurement: "buildCxmlOrderRequest",
   bwip: "renderBarcodeSvg",
   promostandards: "createPromoStandardsAdapter",
+  ssactivewear: "createSsActivewearClient",
   browser: "createBrowserPrintAdapter",
   zpl: "createZplPrintAdapter",
 };
@@ -32,8 +33,8 @@ for (const [dir, example] of Object.entries(examples)) {
   }
   names.add(pkg.name);
 }
-assert.equal(names.size, 7);
-console.log("Validated seven public entry points and discovery contracts");
+assert.equal(names.size, 8);
+console.log("Validated eight public entry points and discovery contracts");
 const { validateGtin } = await import("../barcodes/dist/index.js");
 const operations = await import("../operations/dist/index.js");
 assert.equal(operations.validateGtin, validateGtin);

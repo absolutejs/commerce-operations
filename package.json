@@ -9,10 +9,11 @@
     "bwip",
     "promostandards",
     "browser",
-    "zpl"
+    "zpl",
+    "ssactivewear"
   ],
   "scripts": {
-    "build": "bun run --cwd barcodes build && bun run --cwd operations build && bun run --cwd procurement build && bun run --cwd bwip build && bun run --cwd promostandards build && bun run --cwd browser build && bun run --cwd zpl build",
+    "build": "bun run --cwd barcodes build && bun run --cwd operations build && bun run --cwd procurement build && bun run --cwd bwip build && bun run --cwd promostandards build && bun run --cwd browser build && bun run --cwd zpl build && bun run --cwd ssactivewear build",
     "test": "bun test",
     "check:package": "bun run build && bun run test && bun scripts/check.mjs"
   },
