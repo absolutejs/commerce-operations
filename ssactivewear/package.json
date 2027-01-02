@@ -1,0 +1,48 @@
+{
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
+  },
+  "name": "@absolutejs/commerce-operations-ssactivewear",
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Read the S&S Activewear catalog: styles, colors, sizes, photos, stock and the prices an account pays.",
+  "author": "Alex Kahn",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/absolutejs/commerce-operations/tree/main/ssactivewear",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/absolutejs/commerce-operations.git",
+    "directory": "ssactivewear"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "bun test src",
+    "check:package": "bun run build && bun run test"
+  },
+  "absolutejs": {
+    "manifestContract": 2
+  }
+}

@@ -12,6 +12,7 @@ the Node entry of bwip-js and produces a document for the browser.
 | [@absolutejs/commerce-operations-procurement](procurement) | Build cXML orders and X12 documents for procurement integrations |
 | [@absolutejs/commerce-barcodes-bwip](bwip) | Render a barcode specification to SVG with bwip-js |
 | [@absolutejs/commerce-operations-promostandards](promostandards) | Read inventory, submit purchase orders and query media with PromoStandards |
+| [@absolutejs/commerce-operations-ssactivewear](ssactivewear) | Read the S&S Activewear catalog, stock and account prices |
 | [@absolutejs/commerce-barcode-adapter-browser](browser) | Render label sheets as printable HTML with SVG barcodes |
 | [@absolutejs/commerce-barcode-adapter-zpl](zpl) | Render shipping labels for Zebra printers using ZPL |
 
@@ -28,4 +29,4 @@ describe the available integrations. They expose no executable agent tools.
 
 ## License
 
-BUSL-1.1. Each package includes its license and change date.
+Each package includes its license. `ssactivewear` is Apache-2.0; the others are BUSL-1.1 with a change date.
